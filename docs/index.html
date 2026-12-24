@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which local AI models fit on your GPU · Shakra</title>
+<meta name="description" content="Paste nvidia-smi output and see which local AI model sizes fit in your free video memory at fp16, int8 and int4. Runs in the browser, no account, no cookies.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a10'/%3E%3Cpath d='M11 8h11l-4 8 4 8H11l4-8z' fill='%23ff2f4d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="https://shakrama.blogspot.com/" title="Shakra, free coding and cyber security lessons">
+    <img class="brand-logo" src="logo.png" alt="Shakra logo" width="52" height="52">
+    <span class="brand-text">
+      <span class="mark">SHAKRA<span class="slash">/</span></span>
+      <span class="tag">Free coding &amp; cyber security lessons · تعلّم البرمجة والأمن السيبراني مجاناً</span>
+    </span>
+  </a>
+  <nav class="links" aria-label="Shakra links">
+    <a href="https://shakrama.blogspot.com/">Blog</a>
+    <a href="https://github.com/shakra000">GitHub</a>
+    <a href="https://www.youtube.com/@Shakra_2200">YouTube</a>
+  </nav>
+</header>
+
+<main>
+  <p class="print-title">Shakra · Which local AI models fit on your GPU · github.com/shakra000/shakra-linux-gpufit</p>
+  <h1>Which local AI models fit on your GPU</h1>
+  <p class="lede">You want to run a model on your own machine and the only thing in the way is video memory. Paste the output of <code>nvidia-smi</code> here: it reads how much memory each card has and how much is already used, then shows which model sizes fit at fp16, int8 and int4, with the arithmetic written down so you can check it.</p>
+  <p class="lede ar" lang="ar" dir="rtl">بدك تشغّل موديل ذكاء اصطناعي على جهازك والذاكرة هي العقبة؟ الصق مخرجات <code>nvidia-smi</code> هون: بيقرأ كم ذاكرة عند الكرت وكم منها مستعملة، وبيقول لك أي حجم موديل بيدخل بـ fp16 و int8 و int4، مع الحساب مكتوب حتى تتأكد منه بنفسك.</p>
+
+  <div class="layout">
+    <section class="card input-col" aria-label="Paste your nvidia-smi output">
+      <h2>1. Paste the output of nvidia-smi</h2>
+      <label class="field-label" for="input">Nothing leaves this tab</label>
+      <textarea id="input" spellcheck="false" dir="ltr" placeholder="Run nvidia-smi in a terminal, copy the table it prints, and paste it here."></textarea>
+      <div class="toolbar">
+        <button type="button" class="primary" id="sample">Try it with a sample</button>
+        <button type="button" class="ghost" id="clear">Clear</button>
+      </div>
+      <div class="controls">
+        <label class="field" for="overhead">
+          <span class="vlabel">Overhead allowance (GB)</span>
+          <input id="overhead" type="number" min="0" max="64" step="0.5" value="1.5" inputmode="decimal">
+        </label>
+        <label class="field" for="reserve">
+          <span class="vlabel">Leave free (GB)</span>
+          <input id="reserve" type="number" min="0" max="64" step="0.5" value="0" inputmode="decimal">
+        </label>
+      </div>
+      <p class="hint">Overhead is the room left for the KV cache, the context window and the runtime. 1.5 GB is a starting point; raise it for long contexts.</p>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <section class="card result-col" aria-label="What fits on your card">
+      <div class="result-head">
+        <h2>What fits on your card</h2>
+        <p id="summary" class="summary">Nothing pasted yet.</p>
+      </div>
+      <div id="cards" class="cards"></div>
+    </section>
+  </div>
+
+  <section class="card cli">
+    <h2>Same thing in a terminal</h2>
+    <p class="hint">The page is a copy of the command line tool in this repository, so you can run it where the card is:</p>
+    <pre><code>curl -O https://raw.githubusercontent.com/shakra000/shakra-linux-gpufit/main/gpufit.py
+python3 gpufit.py                 # runs nvidia-smi for you
+python3 gpufit.py --file smi.txt  # or read a saved output
+python3 gpufit.py --total 12288 --used 512 --overhead 1.5</code></pre>
+  </section>
+
+  <section class="card limits">
+    <h2>What this does not do</h2>
+    <ul>
+      <li>It is <strong>weights plus a fixed overhead</strong>, not a measurement. Context length, batch size, the runtime (llama.cpp, vLLM, Ollama) and the driver all move the real number, sometimes by gigabytes.</li>
+      <li>The <strong>overhead box is a guess you set</strong>, not something it knows. A long context or a large batch needs more than 1.5 GB.</li>
+      <li>It does not say anything about <strong>quality</strong>: int4 fits more and it is not the same model any more. It does not benchmark <strong>speed</strong> either, and a model that fits can still be painfully slow.</li>
+      <li>It only reads numbers out of text. If the card line it prints is wrong, everything below it is wrong, so check that line first.</li>
+      <li>No cookies and nothing uploaded: the arithmetic runs in this tab, and the only network call on this page is the visit counter in the footer.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Built by <a href="https://shakrama.blogspot.com/">Shakra</a> · MIT licence · No cookies, no personal data. Visits: <span id="visits">&mdash;</span>.
+     <span class="foot-links"><a href="https://shakrama.blogspot.com/">Blog</a> · <a href="https://github.com/shakra000">GitHub</a> · <a href="https://www.youtube.com/@Shakra_2200">YouTube</a></span></p>
+</footer>
+
+<script src="gpufit.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var el = document.getElementById("visits");
+  if (!el || !window.fetch) return;
+  fetch("https://abacus.jasoncameron.dev/hit/shakra-tools/shakra-linux-gpufit", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (data) { if (data && typeof data.value === "number") el.textContent = data.value; })
+    .catch(function () {});
+})();
+</script>
+</body>
+</html>
